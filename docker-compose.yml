@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  argos-scanner:
+    build: .
+    container_name: argos-scanner
+    environment:
+      - ARGOS_ENVIRONMENT=development
+      - ARGOS_DEBUG=true
+      - ARGOS_DB_HOST=postgres
+      - ARGOS_DB_PORT=5432
+      - ARGOS_DB_NAME=argos
+      - ARGOS_DB_USER=argos
+      - ARGOS_DB_PASSWORD=argos_password
+    volumes:
+      - ./src:/app/src
+      - ./config:/app/config
+      - ./logs:/app/logs
+    depends_on:
+      - postgres
+    networks:
+      - argos-network
+    command: ["python", "-m", "src.argos.main", "status"]
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: argos-postgres
+    environment:
+      - POSTGRES_DB=argos
+      - POSTGRES_USER=argos
+      - POSTGRES_PASSWORD=argos_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - argos-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: argos-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - argos-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  argos-network:
+    driver: bridge
